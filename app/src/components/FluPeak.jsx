@@ -3,6 +3,7 @@ import { usePersistentXRange } from "../hooks/usePersistentXRange";
 import { Stack, useMantineColorScheme } from "@mantine/core";
 import Plot from "react-plotly.js";
 import ModelSelector from "./ModelSelector";
+import { buildVintageTraces } from "../utils/vintageGroundTruth";
 import { useView } from "../hooks/useView";
 import {
   CHART_CONSTANTS,
@@ -171,7 +172,8 @@ const FluPeak = ({
   showOtherGroundTruthSeasons = false,
   colorSeed = null,
 }) => {
-  const { metadata } = useView();
+  const { metadata, showVintagedGroundTruth } = useView();
+  const vintages = showVintagedGroundTruth ? data : null;
   const { colorScheme } = useMantineColorScheme();
   const groundTruth = data?.ground_truth;
   // Kept across locations (the view remounts while one loads)
@@ -273,6 +275,15 @@ const FluPeak = ({
             "Hospitalizations: %{customdata}<br>" +
             "Date: %{x}<extra></extra>",
         });
+        traces.push(
+          ...buildVintageTraces({
+            source: vintages,
+            target: targetKey,
+            dates,
+            selectedDates,
+            observed: traces[observedIndex],
+          }),
+        );
       }
     }
 
@@ -314,6 +325,7 @@ const FluPeak = ({
     };
   }, [
     groundTruth,
+    vintages,
     peaks,
     selectedModels,
     colorSeed,

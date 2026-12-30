@@ -24,6 +24,9 @@ export const fetchPendingForecasts = async (path) => {
 export const mergePendingForecasts = (data, pending) => {
   if (!data || !pending) return data;
   const merged = { ...data };
+  if (pending.ground_truth_vintages) {
+    merged.pendingVintages = pending;
+  }
   SECTIONS.forEach((section) => {
     const pendingSection = pending[section];
     if (!pendingSection) return;

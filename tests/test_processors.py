@@ -132,10 +132,18 @@ def test_negative_horizons_survive_json_export(processor_class, suffix, output_t
         for horizon in horizons
     ])
 
+    truth.loc[len(truth)] = {
+        "location": "06", "target": target, "as_of": "2026-10-01",
+        "target_end_date": datetime.date(2026, 9, 26), "observation": 32,
+    }
     processor = processor_class(forecasts, locations, truth)
     abbreviation = "06" if processor_class is FluMetrocastDataProcessor else "CA"
     # Exercise the actual JSON representation consumed by the charts.
     payload = json.loads(json.dumps(processor.output_dict[f"{abbreviation}_{suffix}.json"]))
+    assert payload["ground_truth_vintages"][target][str(reference_date)] == {
+        "as_of": "2026-10-01", "changes": [0, 32],
+    }
+    assert payload["ground_truth"][target][0] == 40
     assert set(payload["metadata"]["hubverse_keys"]["horizons"]) == {str(h) for h in horizons}
     predictions = payload["forecasts"][str(reference_date)][target]["test-model"]["predictions"]
     assert set(predictions) == {str(h) for h in horizons}
@@ -374,3 +382,35 @@ def test_metrocast_uses_current_hub_locations(include_current_forecast):
     # Filtering does not mutate the caller's forecasts or location table.
     assert "ogden" in set(forecasts["location"])
     assert set(locations["location"]) == {"denver", "mesa"}
+
+
+def test_vintages_use_complete_target_releases_on_or_before_cutoff():
+    from hub_dataset_processor import build_ground_truth_vintages
+
+    dates = ["2026-09-12", "2026-09-19", "2026-09-26"]
+    history = pd.DataFrame([
+        ("hosp", dates[0], "2026-09-22", 8),
+        ("hosp", dates[1], "2026-09-22", 0),
+        ("hosp", dates[2], "2026-09-22", 999),  # future week
+        ("hosp", dates[0], "2026-09-23", 12),  # exactly three days before
+        ("hosp", dates[1], "2026-09-23", 0),
+        ("hosp", dates[0], "2026-09-24", 99),  # too late for September 26
+        ("hosp", dates[2], "2026-09-29", 5),
+        ("hosp", dates[0], "2026-09-29", 14),
+        ("ed", dates[0], "2026-09-21", 1.5),
+    ], columns=["target", "target_end_date", "as_of", "observation"])
+    for column in ["target_end_date", "as_of"]:
+        history[column] = pd.to_datetime(history[column])
+    refs = ["2026-09-19", "2026-09-26", "2026-10-03"]
+    vintages = build_ground_truth_vintages(history, dates, refs)
+    assert vintages == {
+        "hosp": {
+            refs[1]: {"as_of": "2026-09-23", "changes": [0, 12, 1, 0]},
+            refs[2]: {"as_of": "2026-09-29", "changes": [0, 14, 1, None, 2, 5]},
+        },
+        "ed": {
+            refs[1]: {"as_of": "2026-09-21", "changes": [0, 1.5]},
+            refs[2]: {"as_of": "2026-09-21", "changes": []},
+        },
+    }
+    json.dumps(vintages, allow_nan=False)

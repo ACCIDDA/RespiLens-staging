@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { getVisiblePredictions } from "../utils/forecastPredictions";
 import { getModelStyle } from "../config/datasets";
 import { describePending } from "../utils/pendingForecasts";
+import { buildVintageTraces } from "../utils/vintageGroundTruth";
 import { buildHistoricalGroundTruthTraces } from "../utils/forecastSeasons";
 
 const defaultFormatValue = (value) =>
@@ -78,6 +79,7 @@ const buildIntervalFillColor = (modelColor, intervalIndex, intervalCount) => {
 
 const useQuantileForecastTraces = ({
   groundTruth,
+  vintages,
   forecasts,
   selectedDates,
   selectedModels,
@@ -383,6 +385,19 @@ const useQuantileForecastTraces = ({
       }),
     );
 
+    const vintageTraces = buildVintageTraces({
+      source: vintages,
+      target,
+      dates: groundTruthTrace.x,
+      selectedDates,
+      observed: groundTruthTrace,
+      transformY,
+      formatValue: groundTruthHoverFormatter,
+      valueFormat: groundTruthValueFormat,
+      valueSuffix,
+    });
+    vintageTraces.forEach((trace) => trace.customdata.forEach(updateRange));
+
     const historicalGroundTruthTraces = showOtherGroundTruthSeasons
       ? buildHistoricalGroundTruthTraces({
           groundTruth,
@@ -401,6 +416,7 @@ const useQuantileForecastTraces = ({
       traces: [
         groundTruthTrace,
         ...historicalGroundTruthTraces,
+        ...vintageTraces,
         ...modelTraces,
       ],
       rawYRange,
@@ -408,6 +424,7 @@ const useQuantileForecastTraces = ({
     };
   }, [
     groundTruth,
+    vintages,
     forecasts,
     selectedDates,
     selectedModels,

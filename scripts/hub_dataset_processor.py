@@ -7,12 +7,47 @@ from typing import Dict, Any, Optional, Tuple
 import logging
 import datetime
 
+import numpy as np
 import pandas as pd
 
 from helper import get_location_info, grouped_columns
 
 
 logger = logging.getLogger(__name__)
+
+
+def build_ground_truth_vintages(history, dates, references, observation_column="observation"):
+    """Encode selected releases as changes on the existing ground_truth date axis."""
+    if history.empty or not references:
+        return {}
+    cutoffs = pd.to_datetime(references) - pd.Timedelta(days=3)
+    axis = pd.to_datetime(dates)
+    result = {}
+    eligible = history[history["target_end_date"] <= history["as_of"]]
+    for target, rows in eligible.groupby("target"):
+        snapshots = rows.drop_duplicates(["as_of", "target_end_date"], keep="last").pivot(
+            index="as_of", columns="target_end_date", values=observation_column
+        ).sort_index().reindex(columns=axis)
+        # Include releases on the cutoff. Each release replaces the entire prior
+        # series, including weeks withdrawn in a later release.
+        positions = snapshots.index.searchsorted(cutoffs, side="right") - 1
+        values = snapshots.to_numpy(dtype=float, na_value=np.nan)
+        previous = np.full(len(axis), np.nan)
+        releases = {}
+        for reference, position in zip(references, positions):
+            if position < 0:
+                continue
+            current = values[position]
+            changed = (current != previous) & ~(np.isnan(current) & np.isnan(previous))
+            changes = []
+            for index in np.flatnonzero(changed):
+                value = current[index]
+                changes.extend([int(index), None if np.isnan(value) else float(value)])
+            releases[reference] = {"as_of": snapshots.index[position].date().isoformat(), "changes": changes}
+            previous = current
+        if releases:
+            result[target] = releases
+    return result
 
 
 @dataclass(frozen=True)
@@ -78,6 +113,7 @@ class HubDataProcessorBase:
     def _build_outputs(self) -> None:
         """Create per-location JSON payloads."""
         locations_gbo = self.df_data.groupby("location")
+        truth_groups = self.target_data.groupby("location").indices
         for loc, loc_df in locations_gbo:
             loc_str = str(loc)
             loc_df = loc_df.copy()
@@ -91,26 +127,26 @@ class HubDataProcessorBase:
                 )
             file_name = f"{location_abbreviation}_{self.config.file_suffix}.json"
 
-            ground_truth_df = self._prepare_ground_truth_df(location=loc_str)
+            history = self._prepare_ground_truth_df(self.target_data.iloc[truth_groups.get(loc_str, [])])
+            ground_truth_df = history.drop_duplicates(["target_end_date", "target"], keep="last").sort_values(
+                "target_end_date"
+            )
             self.ground_truth_dataframes[loc_str] = ground_truth_df.copy()
 
             metadata = self._build_metadata_key(df=loc_df)
             ground_truth = self._format_ground_truth_output(ground_truth_df=ground_truth_df)
             forecasts, peaks = self._build_forecasts_key(df=loc_df)
 
-            if peaks is None:
-                self.output_dict[file_name] = {
-                    "metadata": metadata,
-                    "ground_truth": ground_truth,
-                    "forecasts": forecasts,
-                }
-            else:
-                self.output_dict[file_name] = {
-                    "metadata": metadata,
-                    "ground_truth": ground_truth,
-                    "forecasts": forecasts,
-                    "peaks": peaks,
-                }
+            payload = {"metadata": metadata, "ground_truth": ground_truth, "forecasts": forecasts}
+            if peaks is not None:
+                payload["peaks"] = peaks
+            references = sorted(set(forecasts) | set(peaks or {}))
+            vintages = build_ground_truth_vintages(
+                history, ground_truth["dates"], references, self.config.observation_column
+            )
+            if vintages:
+                payload["ground_truth_vintages"] = vintages
+            self.output_dict[file_name] = payload
 
     def _build_metadata_key(self, df: pd.DataFrame) -> Dict[str, Any]:
         """Build metadata section of an individual JSON file."""
@@ -163,9 +199,9 @@ class HubDataProcessorBase:
             }
         return metadata
 
-    def _prepare_ground_truth_df(self, location: str) -> pd.DataFrame:
+    def _prepare_ground_truth_df(self, rows: pd.DataFrame) -> pd.DataFrame:
         """Filter and prepare ground truth observations for a location for ALL targets."""
-        filtered = self.target_data[self.target_data["location"] == location].copy()
+        filtered = rows.copy()
 
         if "target" not in filtered.columns:
             if self.config.ground_truth_value_key:
@@ -183,9 +219,8 @@ class HubDataProcessorBase:
         
         filtered["as_of"] = pd.to_datetime(filtered["as_of"])
         filtered[date_col] = pd.to_datetime(filtered[date_col])
-        filtered.sort_values("as_of", inplace=True)
+        filtered.sort_values("as_of", kind="stable", inplace=True)
         filtered.dropna(subset=[self.config.observation_column], inplace=True)
-        filtered.drop_duplicates(subset=[date_col, "target"], keep="last", inplace=True)
 
         if self.config.ground_truth_min_date is not None:
             min_date = self.config.ground_truth_min_date
@@ -193,7 +228,6 @@ class HubDataProcessorBase:
                 min_date = pd.Timestamp(min_date)
             filtered = filtered[filtered[date_col] >= min_date]
 
-        filtered.sort_values(date_col, inplace=True)
         return filtered
 
     def _format_ground_truth_output(self, ground_truth_df: pd.DataFrame) -> Dict[str, Any]:

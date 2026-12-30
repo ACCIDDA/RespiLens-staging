@@ -118,6 +118,7 @@ export class URLParameterManager {
       intervalVisibility,
       showLegend,
       showNowcasts: ["1", "true"].includes(this.searchParams.get("nowcasts")),
+      showVintagedGroundTruth: this.searchParams.get("vintage_gt") === "1",
       showSampleTrajectories: this.searchParams.get("samples") === "1",
       showOtherGroundTruthSeasons,
       showHistogram: histogramParam === "1" || histogramParam === "true",
@@ -159,6 +160,7 @@ export class URLParameterManager {
     intervalVisibility,
     showLegend,
     showNowcasts,
+    showVintagedGroundTruth,
     showSampleTrajectories,
     showOtherGroundTruthSeasons,
     showHistogram,
@@ -203,6 +205,11 @@ export class URLParameterManager {
       } else {
         updatedParams.delete("other_gt");
       }
+    }
+
+    if (typeof showVintagedGroundTruth === "boolean") {
+      if (showVintagedGroundTruth) updatedParams.set("vintage_gt", "1");
+      else updatedParams.delete("vintage_gt");
     }
 
     if (typeof showNowcasts === "boolean") {

@@ -165,6 +165,7 @@ export const MetroPlotCard = ({
   legendForExport = false,
   showNowcasts = false,
   showSampleTrajectories = false,
+  showVintagedGroundTruth = false,
   showOtherGroundTruthSeasons = false,
   span = "4wk",
   colorSeed = null,
@@ -313,6 +314,7 @@ export const MetroPlotCard = ({
     hasForecastTraces,
   } = useQuantileForecastTraces({
     groundTruth,
+    vintages: showVintagedGroundTruth ? locationData : null,
     forecasts: drawnForecasts,
     selectedDates,
     selectedModels,
@@ -763,6 +765,7 @@ const MetroCastView = ({
     showLegend,
     showNowcasts,
     showSampleTrajectories,
+    showVintagedGroundTruth,
     showOtherGroundTruthSeasons,
     metrocastSpan,
     showLongTermQuantiles,
@@ -899,6 +902,7 @@ const MetroCastView = ({
         showLegend={showLegend}
         showNowcasts={showNowcasts}
         showSampleTrajectories={showSampleTrajectories}
+        showVintagedGroundTruth={showVintagedGroundTruth}
         showOtherGroundTruthSeasons={showOtherGroundTruthSeasons}
         span={metrocastSpan}
         showLongTermQuantiles={showLongTermQuantiles}
@@ -957,6 +961,7 @@ const MetroCastView = ({
             showLegend={showLegend}
             showNowcasts={showNowcasts}
             showSampleTrajectories={showSampleTrajectories}
+            showVintagedGroundTruth={showVintagedGroundTruth}
             showOtherGroundTruthSeasons={showOtherGroundTruthSeasons}
             span={metrocastSpan}
             showLongTermQuantiles={showLongTermQuantiles}

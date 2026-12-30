@@ -61,6 +61,8 @@ const ChartHeader = ({ onShare, shareCopied, onDownload, onResetView }) => {
     setShowSampleTrajectories,
     showOtherGroundTruthSeasons,
     setShowOtherGroundTruthSeasons,
+    showVintagedGroundTruth,
+    setShowVintagedGroundTruth,
     showHistogram,
     setShowHistogram,
     metrocastSpan,
@@ -253,6 +255,10 @@ const ChartHeader = ({ onShare, shareCopied, onDownload, onResetView }) => {
                 }
                 showOtherGroundTruthSeasons={showOtherGroundTruthSeasons}
                 setShowOtherGroundTruthSeasons={setShowOtherGroundTruthSeasons}
+                showVintagedGroundTruth={showVintagedGroundTruth}
+                setShowVintagedGroundTruth={
+                  isSurveillance ? null : setShowVintagedGroundTruth
+                }
                 disableOtherGroundTruthSeasons={isSurveillance}
                 showIntervals={!isSurveillance}
                 showHistogram={showHistogram}

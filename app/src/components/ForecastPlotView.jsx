@@ -65,6 +65,7 @@ const ForecastPlotView = ({
     intervalVisibility,
     showLegend,
     showNowcasts,
+    showVintagedGroundTruth,
     showOtherGroundTruthSeasons,
     viewType,
     colorSeed,
@@ -108,6 +109,7 @@ const ForecastPlotView = ({
     hasForecastTraces,
   } = useQuantileForecastTraces({
     groundTruth,
+    vintages: showVintagedGroundTruth ? data : null,
     forecasts,
     selectedDates,
     selectedModels,

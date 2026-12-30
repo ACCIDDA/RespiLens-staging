@@ -172,6 +172,10 @@ def build_pending(hub_key: str, hub_path: Path, output_path: Path, merged_since:
                     for model, forecast in models.items():
                         forecast["pending"] = pending.get((model, date)) or by_model.get(model)
         contents = {key: payload[key] for key in ("forecasts", "peaks") if payload.get(key)}
+        # Pending dates have an independent change history and may use a newer date axis.
+        if payload.get("ground_truth_vintages"):
+            contents["ground_truth_vintages"] = payload["ground_truth_vintages"]
+            contents["dates"] = payload["ground_truth"]["dates"]
         (destination / filename).write_text(json.dumps(contents, separators=(",", ":")))
         written += 1
 

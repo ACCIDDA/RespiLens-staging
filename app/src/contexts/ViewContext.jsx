@@ -1194,6 +1194,10 @@ export const ViewProvider = ({ children }) => {
     setShowLegend: setShowLegendWithUrl,
     showNowcasts,
     setShowNowcasts: setShowNowcastsWithUrl,
+    showVintagedGroundTruth:
+      urlManager.getAdvancedParams().showVintagedGroundTruth,
+    setShowVintagedGroundTruth: (showVintagedGroundTruth) =>
+      urlManager.updateAdvancedParams({ showVintagedGroundTruth }),
     showSampleTrajectories:
       urlManager.getAdvancedParams().showSampleTrajectories,
     setShowSampleTrajectories: (showSampleTrajectories) =>

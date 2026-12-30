@@ -155,12 +155,33 @@ Example (flu):
 
 ---
 
+### Vintaged ground truth in forecast location files
+
+The optional top-level `ground_truth_vintages` field groups observations by target and then by forecast reference date. The current `ground_truth` still uses the latest nonmissing observation for each week. For each location and target, a vintage uses one release with the greatest `as_of` on or before the reference date minus three calendar days. For Saturday 2026-12-12, Wednesday 2026-12-09 is included. If no eligible release has usable observations, the date is omitted. Weeks ending after the release are excluded.
+
+```json
+{
+  "ground_truth_vintages": {
+    "wk inc flu hosp": {
+      "2026-12-05": {"as_of": "2026-12-02", "changes": [0, 12, 1, 18]},
+      "2026-12-12": {"as_of": "2026-12-09", "changes": [1, 20, 2, 11]}
+    }
+  }
+}
+```
+
+Start with missing values on the `ground_truth.dates` axis. Apply each forecast's `changes` in chronological order, including unselected dates. Each consecutive pair gives a zero-based week index and its new observation. A null observation clears a withdrawn week. An empty array repeats the preceding series. In the example the second series starts with 12, 20, 11. Pending forecast files have their own top-level `dates` axis and independent changes.
+
+The display option defaults to off. Shared URLs enable it with `vintage_gt=1`. The browser reconstructs only the active target and copies only selected snapshots. Every plotted date adds a Plotly trace, even when two dates share a release and overlap.
+
+---
+
 ## 8 · Conventions & validation
 
 * ISO dates only.
 * Horizons always strings “-1"‑"n".
 * Quantile arrays strictly ascending matching `quantile_levels` in dataset metadata.
 * Probabilities must sum to 1 within machine epsilon.
-* Empty/missing elements are `[]`, never `null`.
+* Empty collections use `[]`. Missing observations on a shared week axis use `null`.
 
 ---

@@ -37,6 +37,8 @@ const ForecastChartControls = ({
   showOtherGroundTruthSeasons = false,
   setShowOtherGroundTruthSeasons = null,
   disableOtherGroundTruthSeasons = false,
+  showVintagedGroundTruth = false,
+  setShowVintagedGroundTruth = null,
   showIntervals = true,
   intervalOptions = INTERVAL_OPTIONS,
   showHistogram = false,
@@ -170,6 +172,29 @@ const ForecastChartControls = ({
             aria-label="Show categorical forecasts"
             checked={showHistogram}
             onChange={(event) => setShowHistogram(event.currentTarget.checked)}
+            size="sm"
+            onLabel="On"
+            offLabel="Off"
+          />
+        </Group>
+      )}
+      {setShowVintagedGroundTruth && (
+        <Group align="center" gap="md">
+          <Tooltip
+            label="Latest release available at least three days before each forecast. Dates without a release are skipped."
+            multiline
+            w={230}
+          >
+            <Text size="xs" c="dimmed">
+              Vintaged ground truth
+            </Text>
+          </Tooltip>
+          <Switch
+            aria-label="Vintaged ground truth"
+            checked={showVintagedGroundTruth}
+            onChange={(event) =>
+              setShowVintagedGroundTruth(event.currentTarget.checked)
+            }
             size="sm"
             onLabel="On"
             offLabel="Off"
